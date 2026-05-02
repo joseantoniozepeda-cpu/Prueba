@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Registro de intervenciones CAM</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">CAM · Maestro orientador</p>
+          <h1>Registro de intervenciones</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="button secondary" id="exportCsvButton" type="button">Exportar CSV</button>
+          <button class="button secondary" id="exportWordButton" type="button">Exportar Word</button>
+          <button class="button secondary" id="exportJsonButton" type="button">Respaldo</button>
+          <label class="button secondary file-button" for="importJsonInput">Importar respaldo</label>
+          <input class="file-input" id="importJsonInput" type="file" accept=".json,application/json" />
+        </div>
+      </header>
+
+      <p class="status-message" id="statusMessage" role="status"></p>
+
+      <section class="summary-grid" aria-label="Resumen">
+        <article class="summary-card"><span id="totalCount">0</span><p>Registros</p></article>
+        <article class="summary-card"><span id="studentCount">0</span><p>Alumnos</p></article>
+        <article class="summary-card"><span id="todayCount">0</span><p>Hoy</p></article>
+      </section>
+
+      <details class="panel roster-panel">
+        <summary class="roster-summary">
+          <div>
+            <h2>Alumnos por grupo</h2>
+            <p>Administrar nombres guardados</p>
+          </div>
+          <span class="summary-action"></span>
+        </summary>
+
+        <div class="roster-content">
+          <p class="roster-note">Agrega nombres para seleccionarlos al capturar nuevas intervenciones. Quitar un nombre no elimina sus registros anteriores.</p>
+
+          <div class="roster-toolbar">
+            <label>
+              Ver grupo
+              <select id="rosterViewGroup">
+                <option value="">Todos los grupos</option>
+                <option>Multigrado A</option>
+                <option>Multigrado B</option>
+                <option>Secundaria</option>
+                <option>Taller laboral</option>
+              </select>
+            </label>
+          </div>
+
+          <form class="roster-form" id="studentRosterForm">
+            <label>
+              Grupo escolar
+              <select id="rosterGroup" name="rosterGroup" required>
+                <option value="">Seleccionar</option>
+                <option>Multigrado A</option>
+                <option>Multigrado B</option>
+                <option>Secundaria</option>
+                <option>Taller laboral</option>
+              </select>
+            </label>
+
+            <label>
+              Nombre del alumno
+              <input id="rosterStudentName" name="rosterStudentName" type="text" autocomplete="off" required />
+            </label>
+
+            <button class="button primary" type="submit">Agregar alumno</button>
+          </form>
+
+          <div class="student-roster" id="studentRosterList"></div>
+        </div>
+      </details>
+
+      <section class="workspace">
+        <form class="panel form-panel" id="interventionForm">
+          <div class="panel-header">
+            <h2>Nueva intervención</h2>
+            <button class="button ghost" id="clearFormButton" type="button">Limpiar</button>
+          </div>
+
+          <div class="field-grid">
+            <label>Fecha<input id="date" name="date" type="date" required /></label>
+            <label>
+              Grupo escolar
+              <select id="group" name="group" required>
+                <option value="">Seleccionar</option>
+                <option>Multigrado A</option>
+                <option>Multigrado B</option>
+                <option>Secundaria</option>
+                <option>Taller laboral</option>
+              </select>
+            </label>
+            <label>
+              Alumno
+              <select id="studentName" name="studentName" required>
+                <option value="">Selecciona un grupo primero</option>
+              </select>
+            </label>
+            <label>
+              Tipo de intervención
+              <select id="interventionType" name="interventionType" required>
+                <option value="">Seleccionar</option>
+                <option>Alumno</option>
+                <option>Familia</option>
+                <option>Docente</option>
+                <option>Grupo</option>
+                <option>Seguimiento</option>
+              </select>
+            </label>
+            <label>
+              Área principal
+              <select id="area" name="area" required>
+                <option value="">Seleccionar</option>
+                <option>Atención</option>
+                <option>Memoria de trabajo</option>
+                <option>Control inhibitorio</option>
+                <option>Flexibilidad cognitiva</option>
+                <option>Planeación</option>
+                <option>Regulación emocional</option>
+                <option>Autonomía</option>
+                <option>Comunicación</option>
+                <option>Conducta adaptativa</option>
+              </select>
+            </label>
+          </div>
+
+          <label>Objetivo de la intervención<textarea id="objective" name="objective" rows="3" required></textarea></label>
+          <label>Actividad o estrategia aplicada<textarea id="activity" name="activity" rows="3" required></textarea></label>
+          <label>Respuesta observada<textarea id="response" name="response" rows="3"></textarea></label>
+          <label>Acuerdos o seguimiento<textarea id="followUp" name="followUp" rows="3"></textarea></label>
+
+          <div class="form-actions"><button class="button primary" id="saveButton" type="submit">Guardar registro</button></div>
+        </form>
+
+        <section class="panel records-panel">
+          <div class="panel-header stacked">
+            <div>
+              <h2>Registros guardados</h2>
+              <p>La información se conserva en este navegador.</p>
+            </div>
+
+            <div class="filters-grid">
+              <label class="search-label">Buscar<input id="searchInput" type="search" placeholder="Alumno, grupo, área..." /></label>
+              <label class="search-label">
+                Grupo escolar
+                <select id="groupFilter">
+                  <option value="">Todos los grupos</option>
+                  <option>Multigrado A</option>
+                  <option>Multigrado B</option>
+                  <option>Secundaria</option>
+                  <option>Taller laboral</option>
+                </select>
+              </label>
+              <label class="search-label">Alumno<select id="studentFilter"><option value="">Todos los alumnos</option></select></label>
+              <label class="search-label">Mes<input id="monthFilter" type="month" /></label>
+            </div>
+
+            <div class="report-controls panel-inline">
+              <label class="search-label">Alumno para informe<select id="reportStudentFilter"><option value="">Selecciona alumno</option></select></label>
+              <label class="search-label">Mes para informe<input id="reportMonthFilter" type="month" /></label>
+              <button class="button primary" id="generateReportButton" type="button">Generar informe</button>
+            </div>
+
+            <article class="auto-report" id="autoReport" hidden>
+              <h3>Informe automático</h3>
+              <pre id="autoReportContent"></pre>
+            </article>
+          </div>
+
+          <div class="record-list" id="recordList" aria-live="polite"></div>
+        </section>
+      </section>
+    </main>
+
+    <template id="recordTemplate">
+      <article class="record-card">
+        <div class="record-topline">
+          <div><h3></h3><p class="record-meta"></p></div>
+          <div class="record-actions">
+            <button class="icon-button edit-button" type="button" title="Editar">Editar</button>
+            <button class="icon-button delete-button" type="button" title="Eliminar">Eliminar</button>
+          </div>
+        </div>
+        <dl class="record-detail"></dl>
+      </article>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
