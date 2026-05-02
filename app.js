@@ -11,6 +11,11 @@ const clearFormButton = document.querySelector("#clearFormButton");
 const groupFilter = document.querySelector("#groupFilter");
 const studentFilter = document.querySelector("#studentFilter");
 const monthFilter = document.querySelector("#monthFilter");
+const reportStudentFilter = document.querySelector("#reportStudentFilter");
+const reportMonthFilter = document.querySelector("#reportMonthFilter");
+const generateReportButton = document.querySelector("#generateReportButton");
+const autoReport = document.querySelector("#autoReport");
+const autoReportContent = document.querySelector("#autoReportContent");
 const groupInput = document.querySelector("#group");
 const studentNameInput = document.querySelector("#studentName");
 const rosterViewGroup = document.querySelector("#rosterViewGroup");
@@ -104,6 +109,7 @@ function bindEvents() {
   exportWordButton.addEventListener("click", exportWord);
   exportJsonButton.addEventListener("click", exportJSON);
   importJsonInput.addEventListener("change", importJSON);
+  generateReportButton.addEventListener("click", generateAutoReport);
 }
 
 async function onAddStudent(e) {
@@ -131,7 +137,7 @@ async function onSaveRecord(e) {
   showStatus("Registro guardado correctamente.");
 }
 
-function render() { renderStudentRoster(); populateStudentsByGroup(); populateStudentFilter(); renderSummary(); renderRecords(); }
+function render() { renderStudentRoster(); populateStudentsByGroup(); populateStudentFilter(); populateReportStudentFilter(); renderSummary(); renderRecords(); }
 
 function renderSummary() {
   totalCount.textContent = String(records.length);
@@ -211,6 +217,92 @@ function populateStudentFilter() {
     const o = document.createElement("option"); o.value = name; o.textContent = name; studentFilter.appendChild(o);
   });
   if ([...studentFilter.options].some((o) => o.value === current)) studentFilter.value = current;
+}
+
+
+function populateReportStudentFilter() {
+  const current = reportStudentFilter.value;
+  const names = [...new Set(records.map((r) => cleanText(r.studentName)).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  reportStudentFilter.innerHTML = '<option value="">Selecciona alumno</option>';
+  names.forEach((name) => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    reportStudentFilter.appendChild(option);
+  });
+  if ([...reportStudentFilter.options].some((o) => o.value === current)) reportStudentFilter.value = current;
+}
+
+function generateAutoReport() {
+  const student = reportStudentFilter.value;
+  const month = reportMonthFilter.value;
+  if (!student) return showStatus("Selecciona un alumno para generar el informe.", true);
+  if (!month) return showStatus("Selecciona un mes para generar el informe.", true);
+
+  const studentRecords = records
+    .filter((r) => normalize(r.studentName) === normalize(student) && String(r.date || "").startsWith(month))
+    .sort((a, b) => (a.date > b.date ? 1 : -1));
+
+  if (!studentRecords.length) {
+    autoReport.hidden = false;
+    autoReportContent.textContent = `No hay registros para ${student} en ${month}.`;
+    return showStatus("No hay datos suficientes para el informe.", true);
+  }
+
+  const countBy = (arr, key) => {
+    const map = new Map();
+    arr.forEach((item) => {
+      const value = cleanText(item[key]) || "Sin dato";
+      map.set(value, (map.get(value) || 0) + 1);
+    });
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
+  };
+
+  const topArea = countBy(studentRecords, "area")[0]?.[0] || "Sin dato";
+  const topIntervention = countBy(studentRecords, "interventionType")[0]?.[0] || "Sin dato";
+  const activities = [...new Set(studentRecords.map((r) => cleanText(r.activity)).filter(Boolean))].slice(0, 5);
+  const responses = studentRecords.map((r) => cleanText(r.response)).filter(Boolean);
+  const followUps = studentRecords.map((r) => cleanText(r.followUp)).filter(Boolean);
+
+  const early = responses.slice(0, Math.ceil(responses.length / 2)).join(" ");
+  const late = responses.slice(Math.ceil(responses.length / 2)).join(" ");
+
+  const evolution = responses.length < 2
+    ? "Con los registros disponibles aún se requiere más información para describir una evolución mensual con mayor precisión."
+    : `Durante ${month}, se observa una transición desde: "${shorten(early)}" hacia: "${shorten(late)}", sugiriendo cambios graduales en la participación y respuesta.`;
+
+  const report = `INFORME AUTOMÁTICO DE SEGUIMIENTO
+Alumno: ${student}
+Periodo: ${month}
+Registros analizados: ${studentRecords.length}
+
+1) Análisis cualitativo
+Se observa un énfasis en el área de ${topArea} con predominio de intervenciones tipo ${topIntervention}. Esto sugiere la necesidad de sostener estrategias específicas y continuidad en la intervención.
+
+2) Perfil del estudiante
+El alumno ha participado principalmente en intervenciones de tipo ${topIntervention}, con trabajo focalizado en ${topArea}. Se identifican avances graduales vinculados a la estructura de las actividades propuestas.
+
+3) Evolución del estudiante
+${evolution}
+
+4) Estrategias utilizadas
+${activities.length ? activities.map((a, i) => `${i + 1}. ${a}`).join("\n") : "No se registraron estrategias en el periodo seleccionado."}
+
+5) Respuestas observadas
+${responses.length ? responses.map((r, i) => `${i + 1}. ${r}`).join("\n") : "No se registraron respuestas observadas en el periodo seleccionado."}
+
+6) Seguimiento
+${followUps.length ? followUps.map((f, i) => `${i + 1}. ${f}`).join("\n") : "No se registraron acuerdos o seguimiento en el periodo seleccionado."}
+`;
+
+  autoReport.hidden = false;
+  autoReportContent.textContent = report;
+  showStatus("Informe automático generado.");
+}
+
+function shorten(text, max = 170) {
+  const clean = cleanText(text);
+  return clean.length > max ? clean.slice(0, max - 1) + "…" : clean;
 }
 
 function startEdit(recordId) {

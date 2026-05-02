@@ -162,6 +162,17 @@
               <label class="search-label">Alumno<select id="studentFilter"><option value="">Todos los alumnos</option></select></label>
               <label class="search-label">Mes<input id="monthFilter" type="month" /></label>
             </div>
+
+            <div class="report-controls panel-inline">
+              <label class="search-label">Alumno para informe<select id="reportStudentFilter"><option value="">Selecciona alumno</option></select></label>
+              <label class="search-label">Mes para informe<input id="reportMonthFilter" type="month" /></label>
+              <button class="button primary" id="generateReportButton" type="button">Generar informe</button>
+            </div>
+
+            <article class="auto-report" id="autoReport" hidden>
+              <h3>Informe automático</h3>
+              <pre id="autoReportContent"></pre>
+            </article>
           </div>
 
           <div class="record-list" id="recordList" aria-live="polite"></div>
